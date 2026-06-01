@@ -3,6 +3,7 @@ import os
 import re
 import io
 import datetime
+import urllib.request
 from pathlib import Path
 from fpdf import FPDF
 import openpyxl
@@ -13,6 +14,26 @@ from calendar_db import CALENDAR, MONTHS_KO, CATS, PRIORITY_COLOR, CAT_COLOR
 
 # ── 기본 설정 ──────────────────────────────────────────────
 BASE_DIR = Path(__file__).parent / "조경데이터"
+
+def get_korean_font() -> str:
+    """한글 폰트 경로 반환. 없으면 NanumGothic 자동 다운로드."""
+    candidates = [
+        "C:/Windows/Fonts/malgun.ttf",
+        "C:/Windows/Fonts/NanumGothic.ttf",
+        "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+        str(Path(__file__).parent / "NanumGothic.ttf"),
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    # 다운로드 (Streamlit Cloud 등 Linux 환경)
+    dest = str(Path(__file__).parent / "NanumGothic.ttf")
+    url = "https://github.com/google/fonts/raw/main/ofl/nanumgothic/NanumGothic-Regular.ttf"
+    try:
+        urllib.request.urlretrieve(url, dest)
+        return dest
+    except Exception:
+        return ""
 
 CATEGORIES = {
     "01_제주기후토양":        "🌤 제주 기후·토양",
@@ -64,22 +85,11 @@ def search_all(query, data):
 def export_pdf(title, content):
     pdf = FPDF()
 
-    # 한글 폰트: 윈도우 기본 폰트 사용
-    font_paths = [
-        "C:/Windows/Fonts/malgun.ttf",
-        "C:/Windows/Fonts/NanumGothic.ttf",
-        "C:/Windows/Fonts/gulim.ttc",
-    ]
-    font_loaded = False
-    for fp in font_paths:
-        if os.path.exists(fp):
-            pdf.add_font("Korean", "", fp)
-            font_loaded = True
-            break
-
-    if not font_loaded:
-        st.error("한글 폰트를 찾을 수 없습니다. C:/Windows/Fonts/malgun.ttf 확인 필요.")
+    fp = get_korean_font()
+    if not fp:
+        st.error("한글 폰트를 불러올 수 없습니다.")
         return None
+    pdf.add_font("Korean", "", fp)
 
     pdf.set_margins(15, 15, 15)
     pdf.set_auto_page_break(auto=True, margin=15)
@@ -243,13 +253,10 @@ def export_estimate_pdf(company: str, client: str, site: str,
                         items: list, overhead_r: float, profit_r: float,
                         include_vat: bool) -> bytes:
     pdf = FPDF()
-    font_paths = ["C:/Windows/Fonts/malgun.ttf", "C:/Windows/Fonts/NanumGothic.ttf"]
-    for fp in font_paths:
-        if os.path.exists(fp):
-            pdf.add_font("K", "", fp)
-            break
-    else:
+    fp = get_korean_font()
+    if not fp:
         return b""
+    pdf.add_font("K", "", fp)
 
     pdf.set_margins(15, 15, 15)
     pdf.set_auto_page_break(auto=True, margin=15)
