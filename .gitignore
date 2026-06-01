@@ -1,0 +1,5 @@
+이미지/
+__pycache__/
+*.pyc
+download_log.txt
+retry_log.txt
